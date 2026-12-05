@@ -1,0 +1,80 @@
+version: 2
+
+models:
+  - name: fct_revenue_events
+    description: "Satu baris per kejadian pendapatan yang diterima, setelah versi pemenang dipilih."
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: revenue_event_key
+        data_type: text
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: source_system
+        data_type: text
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [application, manual_adjustment]
+      - name: source_record_id
+        data_type: text
+        constraints: [{type: not_null}]
+      - name: customer_id
+        data_type: text
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+      - name: occurred_at
+        data_type: timestamp with time zone
+        constraints: [{type: not_null}]
+      - name: event_type
+        data_type: text
+      - name: signed_amount_usd
+        data_type: numeric
+        constraints: [{type: not_null}]
+      - name: source_updated_at
+        data_type: timestamp with time zone
+      - name: source_currency
+        data_type: text
+      - name: source_amount
+        data_type: numeric
+      - name: fx_usd_per_unit
+        data_type: numeric
+      - name: source_file
+        data_type: text
+      - name: source_line_number
+        data_type: integer
+
+  - name: mart_monthly_revenue
+    description: "Satu baris per bulan laporan, dibandingkan dengan kontrol Finance."
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: month_start
+        data_type: date
+        data_tests: [unique, not_null]
+      - name: application_net_revenue_usd
+        data_type: numeric
+      - name: manual_net_revenue_usd
+        data_type: numeric
+      - name: net_revenue_usd
+        data_type: numeric
+      - name: finance_control_total_usd
+        data_type: numeric
+      - name: variance_usd
+        data_type: numeric
+      - name: application_record_count
+        data_type: bigint
+      - name: manual_record_count
+        data_type: bigint
+      - name: finance_expected_application_record_count
+        data_type: integer
+      - name: finance_expected_manual_record_count
+        data_type: integer
+      - name: is_reconciled
+        data_type: boolean

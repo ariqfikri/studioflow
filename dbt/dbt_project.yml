@@ -8,6 +8,10 @@ seed-paths: ["seeds"]
 
 on-run-start:
   - "{{ create_util_functions() }}"
+  
+vars:
+  reporting_start: "2026-01-01"
+  reporting_end: "2026-07-01"
 
 models:
   studioflow:
@@ -17,3 +21,5 @@ models:
     intermediate:
       +schema: intermediate
       +materialized: view
+    marts:
+      +materialized: table
