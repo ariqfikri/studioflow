@@ -20,3 +20,8 @@ venv/
 airflow/logs/
 airflow/config/
 
+# dbt generated files
+target/
+dbt_packages/
+logs/
+dbt_modules/

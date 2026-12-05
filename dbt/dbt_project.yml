@@ -1,0 +1,16 @@
+name: studioflow
+version: "1.0.0"
+profile: studioflow
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+
+on-run-start:
+  - "{{ create_util_functions() }}"
+
+models:
+  studioflow:
+    staging:
+      +schema: staging
+      +materialized: view

@@ -1,0 +1,131 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: "Satu baris per customer_id."
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: is_test_account
+        data_tests: [not_null]
+      - name: source_line_number
+        data_tests: [not_null]
+
+  - name: stg_fx_rates
+    description: "Satu baris per (month_start, currency)."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [month_start, currency]
+    columns:
+      - name: month_start
+        data_tests: [not_null]
+      - name: currency
+        data_tests: [not_null]
+      - name: usd_per_unit
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                inclusive: false
+
+  - name: stg_finance_controls
+    description: "Satu baris per bulan laporan. Dipakai hanya sebagai pembanding."
+    columns:
+      - name: month_start
+        data_tests: [unique, not_null]
+      - name: expected_net_revenue_usd
+        data_tests: [not_null]
+
+  - name: stg_capacity_records
+    description: "Semua versi record kapasitas. Pemilihan versi pemenang dilakukan di intermediate."
+    columns:
+      - name: record_id
+        data_tests: [not_null]
+      - name: period_start
+        data_tests: [not_null]
+      - name: updated_at
+        data_tests: [not_null]
+      - name: logic_version
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [team_points_v1, designer_points_v2, designer_slides_v3]
+              config:
+                severity: warn
+  - name: stg_application_transactions
+    description: "Semua versi pengiriman transaksi aplikasi. Belum dideduplikasi."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [source_file, source_line_number]
+    columns:
+      - name: transaction_id
+        data_tests: [not_null]
+      - name: transaction_ts
+        description: "NULL berarti nilai sumber tidak bisa dibaca."
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: ingested_at
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: amount
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [succeeded, failed]
+              config:
+                severity: warn
+      - name: transaction_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [subscription_renewal, token_purchase, refund, chargeback]
+              config:
+                severity: warn
+
+  - name: stg_manual_adjustments
+    description: "Semua versi baris spreadsheet Finance. Belum dideduplikasi."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [source_file, source_line_number]
+    columns:
+      - name: source_row_id
+        description: "NULL berarti kunci stabil hilang."
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: updated_at
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: adjustment_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [revenue_addition, refund]
+              config:
+                severity: warn
+      - name: approval_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [approved, pending, rejected]
+              config:
+                severity: warn
+                
+              
+  
