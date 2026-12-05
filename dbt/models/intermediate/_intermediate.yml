@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: int_app_txn_versions
+    description: "Semua versi transaksi aplikasi dengan peringkat versi. Pemenang: is_winner."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [source_file, source_line_number]
+    columns:
+      - name: transaction_id
+        data_tests:
+          - unique:
+              config:
+                where: "is_winner"
+      - name: is_winner
+        data_tests: [not_null]
+
+  - name: int_manual_versions
+    description: "Semua versi adjustment manual dengan peringkat versi. Pemenang: is_winner."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [source_file, source_line_number]
+    columns:
+      - name: source_row_id
+        data_tests:
+          - unique:
+              config:
+                where: "is_winner"
+      - name: is_winner
+        data_tests: [not_null]
