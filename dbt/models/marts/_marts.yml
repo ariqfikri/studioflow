@@ -78,3 +78,44 @@ models:
         data_type: integer
       - name: is_reconciled
         data_type: boolean
+  - name: dq_revenue_issues
+    description: "Satu isu per baris sumber dan kode alasan."
+    config:
+      contract:
+        enforced: true
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [source_file, source_line_number, reason_code]
+    columns:
+      - name: source_file
+        data_type: text
+        constraints: [{type: not_null}]
+      - name: source_line_number
+        data_type: integer
+        constraints: [{type: not_null}]
+      - name: source_system
+        data_type: text
+        constraints: [{type: not_null}]
+      - name: source_record_id
+        data_type: text
+        constraints: [{type: not_null}]
+      - name: reason_code
+        data_type: text
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dq_reason_codes')
+                field: reason_code
+      - name: severity
+        data_type: text
+        constraints: [{type: not_null}]
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [error, warning]
+      - name: detected_at
+        data_type: timestamp with time zone
+        constraints: [{type: not_null}]
+      - name: context
+        data_type: jsonb

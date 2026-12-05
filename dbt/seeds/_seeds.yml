@@ -1,0 +1,13 @@
+version: 2
+
+seeds:
+  - name: dq_reason_codes
+    columns:
+      - name: reason_code
+        data_tests: [unique, not_null]
+      - name: severity
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [error, warning]

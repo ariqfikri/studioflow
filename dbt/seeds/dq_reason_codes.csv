@@ -1,0 +1,16 @@
+reason_code,severity,source_scope,description
+field_count_mismatch,error,both,Baris fisik punya jumlah kolom berbeda dari header; tidak dimuat ke tabel sumber
+csv_parse_error,error,both,Baris tidak bisa diurai sebagai CSV
+duplicate_delivery,warning,both,Versi lama dengan isi identik dengan versi pemenang (kirim ulang)
+superseded_version,warning,both,Versi lama dengan isi berbeda yang digantikan versi yang lebih baru
+ambiguous_source_version,error,manual_adjustment,Beberapa versi teratas dengan waktu sama tetapi isi berbeda; dikarantina menunggu keputusan Finance
+missing_stable_key,error,both,Kunci bisnis kosong sehingga baris tidak bisa dimuat sebagai event yang idempoten
+invalid_timestamp,error,both,Timestamp kejadian atau versi tidak dapat dibaca
+invalid_amount,error,both,Jumlah kosong tidak numerik atau negatif
+unknown_event_type,error,both,Tipe event tidak dikenal
+orphan_customer,error,both,Pelanggan tidak ada di customers.csv
+test_account,warning,both,Pelanggan adalah akun tes; sengaja dikecualikan
+unsupported_currency,error,both,Tidak ada kurs untuk mata uang pada bulan transaksi
+failed_transaction,warning,application,Status transaksi bukan succeeded; sengaja dikecualikan
+unapproved_adjustment,warning,manual_adjustment,Status persetujuan bukan approved; sengaja dikecualikan
+outside_reporting_window,warning,both,Kejadian di luar jendela laporan; sengaja dikecualikan
