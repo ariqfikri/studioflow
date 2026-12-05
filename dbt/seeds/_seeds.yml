@@ -11,3 +11,20 @@ seeds:
           - accepted_values:
               arguments:
                 values: [error, warning]
+
+  - name: capacity_logic_versions
+    columns:
+      - name: logic_version
+        data_tests: [unique, not_null]
+      - name: owner_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [team, designer]
+      - name: metric_unit
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [points, slides]
+    
+    

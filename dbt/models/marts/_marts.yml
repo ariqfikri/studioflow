@@ -119,3 +119,85 @@ models:
         constraints: [{type: not_null}]
       - name: context
         data_type: jsonb
+      
+  - name: mart_capacity_unified
+    description: "Satu baris pemenang per record kapasitas. Poin dan slide tidak boleh dijumlahkan: kelompokkan per metric_unit."
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: period_start
+        data_type: date
+        constraints: [{type: not_null}]
+      - name: owner_type
+        data_type: text
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [team, designer]
+      - name: owner_id
+        data_type: text
+        constraints: [{type: not_null}]
+      - name: team_id
+        data_type: text
+      - name: metric_name
+        data_type: text
+      - name: metric_unit
+        data_type: text
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [points, slides]
+      - name: metric_value
+        data_type: numeric
+        constraints: [{type: not_null}]
+      - name: logic_version
+        data_type: text
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('capacity_logic_versions')
+                field: logic_version
+      - name: source_record_id
+        data_type: text
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: source_updated_at
+        data_type: timestamp with time zone
+      - name: source_file
+        data_type: text
+      - name: source_line_number
+        data_type: integer
+
+  - name: dq_capacity_issues
+    description: "Satu isu per baris sumber kapasitas dan kode alasan."
+    config:
+      contract:
+        enforced: true
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [source_file, source_line_number, reason_code]
+    columns:
+      - name: source_file
+        data_type: text
+      - name: source_line_number
+        data_type: integer
+      - name: source_system
+        data_type: text
+      - name: source_record_id
+        data_type: text
+      - name: reason_code
+        data_type: text
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dq_reason_codes')
+                field: reason_code
+      - name: severity
+        data_type: text
+        constraints: [{type: not_null}]
+      - name: detected_at
+        data_type: timestamp with time zone
+      - name: context
+        data_type: jsonb

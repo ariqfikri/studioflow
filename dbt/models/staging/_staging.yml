@@ -49,11 +49,13 @@ models:
         data_tests: [not_null]
       - name: logic_version
         data_tests:
-          - accepted_values:
+          - relationships:
               arguments:
-                values: [team_points_v1, designer_points_v2, designer_slides_v3]
+                to: ref('capacity_logic_versions')
+                field: logic_version
               config:
                 severity: warn
+
   - name: stg_application_transactions
     description: "Semua versi pengiriman transaksi aplikasi. Belum dideduplikasi."
     data_tests:
@@ -126,6 +128,8 @@ models:
                 values: [approved, pending, rejected]
               config:
                 severity: warn
+
+                
                 
               
   
