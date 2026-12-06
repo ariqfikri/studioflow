@@ -92,7 +92,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    profiles: ["core"]
+    restart: "no"
     depends_on:
       warehouse:
         condition: service_healthy
