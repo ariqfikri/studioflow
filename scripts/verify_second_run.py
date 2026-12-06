@@ -85,7 +85,7 @@ def main():
     if diffs:
         print("GAGAL: isi berubah pada", ", ".join(diffs))
         return 1
-    print("LULUS: kelima tabel identik setelah run kedua (detected_at dikecualikan)")
+    print("LULUS: kelima tabel identik setelah run kedua")
     return 0
 
 

@@ -38,7 +38,7 @@ with DAG(
         task_id="reconciliation_gate",
         bash_command=f"cd {PROJECT}/dbt && {VENV}/dbt test --select tag:gate --profiles-dir .",
         execution_timeout=timedelta(minutes=5),
-        retries=0,   # selisih angka bukan gangguan sementara
+        retries=0,  
     )
 
     load_raw >> dbt_deps >> dbt_build >> reconciliation_gate
