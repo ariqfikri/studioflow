@@ -1,2 +1,53 @@
-# studioflow
-End-to-end data engineering pipeline built with Apache Airflow, PostgreSQL, Docker, and dbt, featuring data ingestion, data quality validation, and automated ETL workflows.
+## Getting Started
+
+### Prerequisites
+
+Make sure you have installed:
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+- [Git](https://git-scm.com/)
+
+### 1. Clone Repository
+
+```bash
+git clone https://github.com/ariqfikri/studioflow.git
+cd repository
+```
+
+### 2. Start Core Services
+
+Start the core infrastructure services:
+
+```bash
+docker compose up -d
+```
+
+### 3. Start Airflow Services
+
+Start Airflow using the `airflow` profile:
+
+```bash
+docker compose --profile airflow up -d
+```
+
+### 4. Verify Running Containers
+
+Check the status of all containers:
+
+```bash
+docker compose ps
+```
+
+### 5. Access Airflow
+
+Once all services are running, access the Airflow web interface:
+
+- **URL:** http://localhost:8080
+
+### 6. Stop Services
+
+To stop all services:
+
+```bash
+docker compose --profile airflow down
+```
