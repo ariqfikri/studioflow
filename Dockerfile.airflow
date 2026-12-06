@@ -1,0 +1,11 @@
+ARG AIRFLOW_IMAGE=apache/airflow:3.4.0
+FROM ${AIRFLOW_IMAGE}
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
+
+USER airflow
+COPY pyproject.toml uv.lock /tmp/studioflow/
+# dbt dan psycopg2 di virtual environment sendiri agar tidak bentrok dengan dependensi Airflow
+RUN cd /tmp/studioflow \
+ && UV_PROJECT_ENVIRONMENT=/home/airflow/dbt_venv \
+    uv sync --frozen --no-dev --no-install-project --python /usr/local/bin/python

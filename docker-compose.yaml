@@ -1,58 +1,31 @@
-# Licensed to the Apache Software Foundation (ASF) under one
-# or more contributor license agreements.  See the NOTICE file
-# distributed with this work for additional information
-# regarding copyright ownership.  The ASF licenses this file
-# to you under the Apache License, Version 2.0 (the
-# "License"); you may not use this file except in compliance
-# with the License.  You may obtain a copy of the License at
+# Berdasarkan compose resmi Apache Airflow 3.4.0 (CeleryExecutor), Apache License 2.0,
+# dengan tambahan StudioFlow: database analitik `warehouse`, `runner` untuk jalur inti,
+# dan dbt + kode project di dalam image Airflow.
 #
-#   http://www.apache.org/licenses/LICENSE-2.0
+# WARNING: Konfigurasi ini hanya untuk pengembangan lokal.
 #
-# Unless required by applicable law or agreed to in writing,
-# software distributed under the License is distributed on an
-# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-# KIND, either express or implied.  See the License for the
-# specific language governing permissions and limitations
-# under the License.
+# Jalur inti (tanpa Airflow, ringan):
+#   docker compose up -d --wait warehouse
+#   docker compose --profile core run --rm --build runner
 #
-
-# Basic Airflow cluster configuration for CeleryExecutor with Redis and PostgreSQL.
+# Dengan Airflow:
+#   docker compose --profile airflow build
+#   docker compose --profile airflow up airflow-init
+#   docker compose --profile airflow up -d
 #
-# WARNING: This configuration is for local development. Do not use it in a production deployment.
-#
-# This configuration supports basic configuration using environment variables or an .env file
-# The following variables are supported:
-#
-# AIRFLOW_IMAGE_NAME           - Docker image name used to run Airflow.
-#                                Default: apache/airflow:3.4.0
-# AIRFLOW_UID                  - User ID in Airflow containers
-#                                Default: 50000
-# AIRFLOW_PROJ_DIR             - Base path to which all the files will be volumed.
-#                                Default: .
-# Those configurations are useful mostly in case of standalone testing/running Airflow in test/try-out mode
-#
-# _AIRFLOW_WWW_USER_USERNAME   - Username for the administrator account (if requested).
-#                                Default: airflow
-# _AIRFLOW_WWW_USER_PASSWORD   - Password for the administrator account (if requested).
-#                                Default: airflow
-# _PIP_ADDITIONAL_REQUIREMENTS - Additional PIP requirements to add when starting all containers.
-#                                Use this option ONLY for quick checks. Installing requirements at container
-#                                startup is done EVERY TIME the service is started.
-#                                A better way is to build a custom image or extend the official image
-#                                as described in https://airflow.apache.org/docs/docker-stack/build.html.
-#                                Default: ''
-#
-# Feel free to modify this file to suit your needs.
+# Variabel opsional (boleh lewat file .env, tidak wajib):
+#   PG_PORT, POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, AIRFLOW_UID, FERNET_KEY,
+#   AIRFLOW_IMAGE_NAME, _AIRFLOW_WWW_USER_USERNAME, _AIRFLOW_WWW_USER_PASSWORD
 ---
 x-airflow-common:
   &airflow-common
-  # In order to add custom dependencies or upgrade provider distributions you can use your extended image.
-  # Comment the image line, place your Dockerfile in the directory where you placed the docker-compose.yaml
-  # and uncomment the "build" line below, Then run `docker-compose build` to build the images.
-  image: ${AIRFLOW_IMAGE_NAME:-apache/airflow:3.4.0}
-  # build: .
-  env_file:
-    - ${ENV_FILE_PATH:-.env}
+  image: studioflow-airflow:3.4.0
+  build:
+    context: .
+    dockerfile: Dockerfile.airflow
+    args:
+      AIRFLOW_IMAGE: ${AIRFLOW_IMAGE_NAME:-apache/airflow:3.4.0}
+  profiles: ["airflow"]
   environment:
     &airflow-common-env
     AIRFLOW__CORE__EXECUTOR: CeleryExecutor
@@ -60,27 +33,33 @@ x-airflow-common:
     AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg://airflow:airflow@postgres/airflow
     AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql+psycopg://airflow:airflow@postgres/airflow
     AIRFLOW__CELERY__BROKER_URL: redis://:@redis:6379/0
-    AIRFLOW__CORE__FERNET_KEY: ${FERNET_KEY}
+    AIRFLOW__CORE__FERNET_KEY: ${FERNET_KEY:-}
     AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
     AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
     AIRFLOW__CORE__EXECUTION_API_SERVER_URL: 'http://airflow-apiserver:8080/execution/'
     AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW__API_AUTH__JWT_SECRET:-airflow_jwt_secret}
     AIRFLOW__API_AUTH__JWT_ISSUER: ${AIRFLOW__API_AUTH__JWT_ISSUER:-airflow}
-    # yamllint disable rule:line-length
-    # Use simple http server on scheduler for health checks
-    # See https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/logging-monitoring/check-health.html#scheduler-health-check-server
-    # yamllint enable rule:line-length
     AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: 'true'
-    # WARNING: Use _PIP_ADDITIONAL_REQUIREMENTS option ONLY for a quick checks
-    # for other purpose (development, test and especially production usage) build/extend Airflow image.
     _PIP_ADDITIONAL_REQUIREMENTS: ${_PIP_ADDITIONAL_REQUIREMENTS:-}
-    # The following line can be used to set a custom config file, stored in the local config folder
     AIRFLOW_CONFIG: '/opt/airflow/config/airflow.cfg'
+    # --- StudioFlow: koneksi ke database analitik (dibaca load_raw dan dbt) ---
+    PGHOST: warehouse
+    PGPORT: "5432"
+    PGUSER: ${POSTGRES_USER:-studioflow}
+    PGPASSWORD: ${POSTGRES_PASSWORD:-studioflow}
+    PGDATABASE: ${POSTGRES_DB:-studioflow}
+    DBT_TARGET_PATH: /tmp/dbt_target
+    DBT_LOG_PATH: /tmp/dbt_logs
   volumes:
     - ${AIRFLOW_PROJ_DIR:-.}/dags:/opt/airflow/dags
     - ${AIRFLOW_PROJ_DIR:-.}/logs:/opt/airflow/logs
     - ${AIRFLOW_PROJ_DIR:-.}/config:/opt/airflow/config
     - ${AIRFLOW_PROJ_DIR:-.}/plugins:/opt/airflow/plugins
+    # --- StudioFlow: kode project ---
+    - ./ingestion:/opt/airflow/project/ingestion
+    - ./common:/opt/airflow/project/common
+    - ./dbt:/opt/airflow/project/dbt
+    - ./seeds:/opt/airflow/project/seeds:ro
   user: "${AIRFLOW_UID:-50000}:0"
   depends_on:
     &airflow-common-depends-on
@@ -88,18 +67,63 @@ x-airflow-common:
       condition: service_healthy
     postgres:
       condition: service_healthy
+    warehouse:
+      condition: service_healthy
 
 services:
+  # ------------------------------------------------------------------ StudioFlow
+  warehouse:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-studioflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-studioflow}
+      POSTGRES_DB: ${POSTGRES_DB:-studioflow}
+    ports:
+      - "${PG_PORT:-5432}:5432"
+    volumes:
+      - warehouse-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-studioflow} -d ${POSTGRES_DB:-studioflow}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  runner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["core"]
+    depends_on:
+      warehouse:
+        condition: service_healthy
+    environment:
+      PGHOST: warehouse
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_USER:-studioflow}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-studioflow}
+      PGDATABASE: ${POSTGRES_DB:-studioflow}
+      SEEDS_DIR: /app/seeds
+    volumes:
+      - ./seeds:/app/seeds:ro
+    command:
+      - sh
+      - -c
+      - >-
+        python -m ingestion.load_raw
+        && cd dbt
+        && dbt deps --profiles-dir .
+        && dbt build --profiles-dir .
+
+  # --------------------------------------------------------------------- Airflow
   postgres:
     image: postgres:16
+    profiles: ["airflow"]
     environment:
       POSTGRES_USER: airflow
       POSTGRES_PASSWORD: airflow
       POSTGRES_DB: airflow
     volumes:
       - postgres-db-volume:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "airflow"]
       interval: 10s
@@ -108,9 +132,10 @@ services:
     restart: always
 
   redis:
-    # Redis is limited to 7.2-bookworm due to licencing change
+    # Redis dibatasi ke 7.2-bookworm karena perubahan lisensi
     # https://redis.io/blog/redis-adopts-dual-source-available-licensing/
     image: redis:7.2-bookworm
+    profiles: ["airflow"]
     expose:
       - 6379
     healthcheck:
@@ -180,8 +205,8 @@ services:
       start_period: 30s
     environment:
       <<: *airflow-common-env
-      # Required to handle warm shutdown of the celery workers properly
-      # See https://airflow.apache.org/docs/docker-stack/entrypoint.html#signal-propagation
+      # Diperlukan agar warm shutdown worker celery berjalan benar
+      # Lihat https://airflow.apache.org/docs/docker-stack/entrypoint.html#signal-propagation
       DUMB_INIT_SETSID: "0"
     restart: always
     depends_on:
@@ -305,7 +330,7 @@ services:
     environment:
       <<: *airflow-common-env
       CONNECTION_CHECK_MAX_COUNT: "0"
-    # Workaround for entrypoint issue. See: https://github.com/apache/airflow/issues/16252
+    # Workaround untuk masalah entrypoint. Lihat: https://github.com/apache/airflow/issues/16252
     command:
       - bash
       - -c
@@ -313,9 +338,7 @@ services:
     depends_on:
       <<: *airflow-common-depends-on
 
-  # You can enable flower by adding "--profile flower" option e.g. docker-compose --profile flower up
-  # or by explicitly targeted on the command line e.g. docker-compose up flower.
-  # See: https://docs.docker.com/compose/profiles/
+  # Aktifkan flower dengan opsi "--profile flower"
   flower:
     <<: *airflow-common
     command: celery flower
@@ -337,3 +360,4 @@ services:
 
 volumes:
   postgres-db-volume:
+  warehouse-data:
