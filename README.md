@@ -56,16 +56,6 @@ The following credentials are configured for local development.
 | Username | `airflow` |
 | Password | `airflow` |
 
-### PostgreSQL Database
-
-| Field | Value |
-|---|---|
-| Host | `localhost` |
-| Port | `5432` |
-| Database | `studioflow` |
-| Username | `studioflow` |
-| Password | `studioflow` |
-
 **Note:** These credentials are intended for local development and portfolio demonstration only. Do not use them in production environments.
 
 
