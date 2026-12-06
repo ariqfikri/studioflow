@@ -51,7 +51,7 @@ x-airflow-common:
     DBT_TARGET_PATH: /tmp/dbt_target
     DBT_LOG_PATH: /tmp/dbt_logs
   volumes:
-    - ./dags:/opt/airflow/dags
+    - ${AIRFLOW_PROJ_DIR:-.}/dags:/opt/airflow/dags
     - ${AIRFLOW_PROJ_DIR:-.}/logs:/opt/airflow/logs
     - ${AIRFLOW_PROJ_DIR:-.}/config:/opt/airflow/config
     - ${AIRFLOW_PROJ_DIR:-.}/plugins:/opt/airflow/plugins
