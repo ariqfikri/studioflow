@@ -44,10 +44,28 @@ Once all services are running, access the Airflow web interface:
 
 - **URL:** http://localhost:8080
 
-### 6. Stop Services
+## Default Credentials
 
-To stop all services:
+The following credentials are configured for local development.
 
-```bash
-docker compose --profile airflow down
-```
+### Airflow Web UI
+
+| Field | Value |
+|---|---|
+| URL | http://localhost:8080 |
+| Username | `airflow` |
+| Password | `airflow` |
+
+### PostgreSQL Database
+
+| Field | Value |
+|---|---|
+| Host | `localhost` |
+| Port | `5432` |
+| Database | `studioflow` |
+| Username | `studioflow` |
+| Password | `studioflow` |
+
+**Note:** These credentials are intended for local development and portfolio demonstration only. Do not use them in production environments.
+
+
